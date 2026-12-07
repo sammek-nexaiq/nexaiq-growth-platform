@@ -49,21 +49,24 @@ export type MimeInput = {
   body: string;
   inReplyTo?: string | null;
   references?: string | null;
-  listUnsubscribeUrl: string;
+  /** Cold outreach only; omitted on answers to a buyer's own request. */
+  listUnsubscribeUrl?: string | null;
   listUnsubscribeMailto?: string | null;
 };
 
 /** A plain-text email as a base64url RFC 822 message, ready for drafts.create. */
 export function buildMime(m: MimeInput): string {
-  const unsub = [`<${m.listUnsubscribeUrl}>`, m.listUnsubscribeMailto ? `<mailto:${m.listUnsubscribeMailto}?subject=unsubscribe>` : null].filter(Boolean).join(", ");
+  const unsub = m.listUnsubscribeUrl
+    ? [`<${m.listUnsubscribeUrl}>`, m.listUnsubscribeMailto ? `<mailto:${m.listUnsubscribeMailto}?subject=unsubscribe>` : null].filter(Boolean).join(", ")
+    : null;
   const headers = [
     `From: ${encodeHeader(m.from)}`,
     `To: ${encodeHeader(m.to)}`,
     `Subject: ${encodeHeader(m.subject)}`,
     m.inReplyTo ? `In-Reply-To: ${m.inReplyTo}` : null,
     m.references ? `References: ${m.references}` : null,
-    `List-Unsubscribe: ${unsub}`,
-    "List-Unsubscribe-Post: List-Unsubscribe=One-Click",
+    unsub ? `List-Unsubscribe: ${unsub}` : null,
+    unsub ? "List-Unsubscribe-Post: List-Unsubscribe=One-Click" : null,
     "MIME-Version: 1.0",
     'Content-Type: text/plain; charset="UTF-8"',
     "Content-Transfer-Encoding: base64",

@@ -90,14 +90,15 @@ export const intakeLink = (s: OutreachSettings, slug: string, token: string) => 
 export const unsubscribeLink = (s: OutreachSettings, token: string) => `${s.appUrl}/u/${token}`;
 
 /** Code-built signature: sender, company, postal address and the opt-out line (CAN-SPAM). */
-export function signature(s: OutreachSettings, unsubscribeToken: string): string {
+export function signature(s: OutreachSettings, unsubscribeToken: string | null): string {
   return [
     "",
     "--",
     s.senderName,
     `${s.senderTitle}, ${s.company}`,
     s.postalAddress,
-    `Not relevant? Reply "unsubscribe" or open ${unsubscribeLink(s, unsubscribeToken)} and we will not write again.`,
+    // Cold outreach carries the opt-out line; a reply to a buyer's own request does not need one.
+    ...(unsubscribeToken ? [`Not relevant? Reply "unsubscribe" or open ${unsubscribeLink(s, unsubscribeToken)} and we will not write again.`] : []),
   ].join("\n");
 }
 

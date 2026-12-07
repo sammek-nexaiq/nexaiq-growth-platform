@@ -41,3 +41,9 @@ Login on https://nexaiq-growth.vercel.app, seed visible, dummy jobs #2 and #3 ru
 - **Browser check (local dev server, fixture mode):** desktop design-door submission with a PDF and a 4 MB STEP file (2 chunks) → intake `received`, 4 194 394 bytes stored, `intake-extract` and `intake-notify` queued; mobile (375 × 812) range-door submission with a photo → thank-you shown. Turnstile ran with the test widget.
 - **Tests** (`tests/intake.db.test.ts`, 4): bad form / failed Turnstile / honeypot / bad file type / oversize refused; range door → spec filled, emails to buyer and sales once; design door → chunk gap refused, retried chunk ignored, bytes intact, PDF sent to the model, STEP "attached, not read"; token links the firm; 6th request from one network in an hour refused.
 - **Not live yet:** model call (no `ANTHROPIC_API_KEY`), real Turnstile keys, a verified Resend domain for buyer mail, MediTEC's sales inbox and product catalogue.
+
+## Phase 6: fit-checker, /app/intake and [id], replies as Gmail drafts: built (fixture), 2026-12-07
+
+- `fit-checker@1` (capabilities from config in a cached block; spec as untrusted data). Code checks: reasons citing unknown capabilities are flagged; no_fit gets no engineer brief. `/app/intake` list, `/app/intake/[id]` (form, private file downloads, spec, verdict, brief, draft reply, Confirm / Override with reason → proposed capability lesson, pipeline `fit_confirmed`). Confirm queues `intake-reply`: a guarded Gmail draft to the buyer (no unsubscribe header on answers to their own request). Overrides get no automatic draft.
+- **Tests** (`tests/fit.db.test.ts`, 4): speculum → fit, ring pessary missing silicone grade → partial, hip stem implant → no_fit; confirmed verdicts become Gmail drafts, overrides don't; a reply claiming "FDA approved" is blocked by the guard.
+- **Not checked yet:** the intake screens in a browser (typecheck and lint pass); live model.
