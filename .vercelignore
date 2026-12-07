@@ -1,0 +1,8 @@
+.env*
+!.env.example
+.outbox
+.vercel
+node_modules
+dist
+.next
+.claude

@@ -1,4 +1,5 @@
 import { confirmLogin } from "./actions";
+import { SubmitButton } from "./submit-button";
 
 export default async function ConfirmPage({ searchParams }: PageProps<"/auth/confirm">) {
   const { token } = await searchParams;
@@ -9,9 +10,7 @@ export default async function ConfirmPage({ searchParams }: PageProps<"/auth/con
       {value ? (
         <form action={confirmLogin} className="mt-6">
           <input type="hidden" name="token" value={value} />
-          <button type="submit" className="w-full rounded-md bg-zinc-900 px-3 py-2 text-sm font-medium text-white hover:bg-zinc-700">
-            Continue
-          </button>
+          <SubmitButton>Continue</SubmitButton>
         </form>
       ) : (
         <p className="mt-4 text-sm text-red-700">This link is incomplete. Request a new one from the sign-in page.</p>
