@@ -57,3 +57,17 @@ export function registrationActive(statusCode: unknown, expiryYear: unknown, now
   const y = Number(expiryYear);
   return !Number.isFinite(y) || y === 0 || y >= now.getUTCFullYear();
 }
+
+const FREEMAIL = new Set([
+  "gmail.com", "googlemail.com", "yahoo.com", "hotmail.com", "outlook.com", "live.com", "aol.com", "icloud.com", "me.com",
+  "msn.com", "comcast.net", "protonmail.com", "proton.me", "gmx.com", "mail.com", "yandex.com", "qq.com", "163.com", "126.com",
+  "zoho.com", "att.net", "verizon.net", "sbcglobal.net", "bellsouth.net",
+]);
+
+/** Company domain from an email address; null for free-mail providers and junk. */
+export function domainFromEmail(email: string | null | undefined): string | null {
+  const m = String(email ?? "").trim().toLowerCase().match(/^[^@\s]+@([a-z0-9.-]+\.[a-z]{2,})$/);
+  if (!m) return null;
+  const d = m[1].replace(/^www\./, "");
+  return FREEMAIL.has(d) ? null : d;
+}

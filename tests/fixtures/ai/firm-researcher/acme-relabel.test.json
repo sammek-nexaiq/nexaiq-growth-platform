@@ -1,0 +1,16 @@
+{
+  "sells_own_brand": "yes",
+  "claims": [
+    {"claim": "Sells uterine curettes and cervical dilators under its own brand", "category": "own_brand_product", "url": "https://acme-relabel.test/", "quote": "Acme sells uterine curettes and cervical dilators under the AcmeGyn brand", "confidence": 0.9},
+    {"claim": "Works with contract manufacturers", "category": "sourcing_signal", "url": "https://acme-relabel.test/", "quote": "We partner with qualified contract manufacturers", "confidence": 0.85},
+    {"claim": "Launched a biopsy punch line in 2025", "category": "recent_launch", "url": "https://acme-relabel.test/products", "quote": "New in 2025: the AcmeGyn biopsy punch line.", "confidence": 0.8},
+    {"claim": "ISO 13485 certified", "category": "other", "url": "https://acme-relabel.test/", "quote": "Acme is ISO 13485 certified and audited yearly", "confidence": 0.5}
+  ],
+  "people": [
+    {"full_name": "Jane Doe", "title": "Director of Sourcing", "url": "https://acme-relabel.test/about"},
+    {"full_name": "John Smith", "title": "Chief Executive Officer", "url": "https://acme-relabel.test/about"},
+    {"full_name": "Made Up Person", "title": "VP Procurement", "url": "https://acme-relabel.test/about"}
+  ],
+  "category_matches": ["Uterine curettes", "Cervical dilators"],
+  "summary": "US own-brand gynaecology device seller that sources from contract manufacturers."
+}

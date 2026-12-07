@@ -2,6 +2,7 @@ import "server-only";
 import type postgres from "postgres";
 import { audit } from "../audit";
 import { discoveryHandlers } from "../discovery/jobs";
+import { researchHandlers } from "../research/jobs";
 import type { Job } from "./queue";
 
 export type JobContext = { sql: postgres.Sql; job: Job; signal: AbortSignal };
@@ -39,4 +40,5 @@ export const handlers: Record<string, JobHandler> = {
     },
   },
   ...discoveryHandlers,
+  ...researchHandlers,
 };

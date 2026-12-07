@@ -18,6 +18,10 @@ const schema = z.object({
   WORKER_CONCURRENCY: z.coerce.number().int().min(1).max(10).default(3),
   PORT: z.coerce.number().int().default(8080),
   CONNECTOR_MODE: z.enum(["live", "fixture"]).default("live"),
+  OPENFDA_API_KEY: z.string().optional(),
+  VERIFIER_PROVIDER: z.enum(["reoon", "zerobounce"]).optional(),
+  VERIFIER_API_KEY: z.string().optional(),
+  HUNTER_API_KEY: z.string().optional(),
 });
 
 export type Env = z.infer<typeof schema>;

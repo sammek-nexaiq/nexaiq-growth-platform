@@ -36,6 +36,8 @@ export function trimUdi(r: Rec): Rec {
   return {
     ...pick(r, ["public_device_record_key", "brand_name", "company_name", "labeler_duns_number", "commercial_distribution_status", "publish_date", "record_status"]),
     product_codes: ((r.product_codes as Rec[] | undefined) ?? []).map((p) => pick(p, ["code", "name"])),
+    // Only the address: its domain is the firm's likely website (resolve.ts).
+    customer_contacts: ((r.customer_contacts as Rec[] | undefined) ?? []).map((c) => pick(c, ["email"])).filter((c) => c.email),
   };
 }
 

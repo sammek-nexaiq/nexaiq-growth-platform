@@ -4,6 +4,7 @@ import type postgres from "postgres";
 import { env } from "../env";
 import { tenantConfigSchema } from "../tenant/config";
 import { callAgent, type AgentSpec, type AiCallRow, type CallDeps, type CallInput, type CallResult } from "./call";
+import { fixtureClient } from "./fixture-client";
 
 export type { AgentSpec, CallInput, CallResult };
 
@@ -35,10 +36,16 @@ export async function withinBudget(sql: postgres.Sql, tenantId: string | null): 
 
 let anthropic: Anthropic | undefined;
 
-export function defaultDeps(sql: postgres.Sql): CallDeps {
-  anthropic ??= new Anthropic({ apiKey: env().ANTHROPIC_API_KEY });
+/** True when agents can run: a live API key, or recorded responses in fixture mode. */
+export function aiConfigured(): boolean {
+  return env().CONNECTOR_MODE === "fixture" || !!env().ANTHROPIC_API_KEY;
+}
+
+export function defaultDeps(sql: postgres.Sql, agent?: string): CallDeps {
+  const fixture = env().CONNECTOR_MODE === "fixture" && agent;
+  if (!fixture) anthropic ??= new Anthropic({ apiKey: env().ANTHROPIC_API_KEY });
   return {
-    client: anthropic,
+    client: fixture ? fixtureClient(agent) : anthropic!,
     models: { fast: env().MODEL_FAST, smart: env().MODEL_SMART },
     log: (row) => logAiCall(sql, row),
     withinBudget: (tenantId) => withinBudget(sql, tenantId),
@@ -46,5 +53,5 @@ export function defaultDeps(sql: postgres.Sql): CallDeps {
 }
 
 export function runAgent<T>(sql: postgres.Sql, spec: AgentSpec<T>, input: CallInput): Promise<CallResult<T>> {
-  return callAgent(spec, input, defaultDeps(sql));
+  return callAgent(spec, input, defaultDeps(sql, spec.agent));
 }

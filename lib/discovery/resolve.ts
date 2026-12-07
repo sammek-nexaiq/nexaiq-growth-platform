@@ -1,6 +1,6 @@
 import "server-only";
 import type postgres from "postgres";
-import { establishmentTags, normalizeName, registrationActive } from "./normalize";
+import { domainFromEmail, establishmentTags, normalizeName, registrationActive } from "./normalize";
 
 /**
  * Phase 2 firm resolution (BUILD_PACK §4.1): one firm per company from the
@@ -139,9 +139,18 @@ export async function resolveFirms(sql: postgres.Sql, tenantId: string): Promise
     group by 1, 2`;
   const firmIds = [...touched];
   await sql`delete from firm_product_codes where tenant_id = ${tenantId} and firm_id = any(${firmIds}::uuid[]) and source = 'registrationlisting'`;
-  const codeRows = codes
-    .map((c) => ({ tenant_id: tenantId, firm_id: ownerToFirm.get(c.owner), product_code: c.code, first_listed: c.first, source: "registrationlisting" }))
-    .filter((c) => c.firm_id);
+  // Merged owners map to one firm: keep one row per (firm, code) with the earliest date.
+  const byKey = new Map<string, { tenant_id: string; firm_id: string; product_code: string; first_listed: Date | null; source: string }>();
+  for (const c of codes) {
+    const firmId = ownerToFirm.get(c.owner);
+    if (!firmId) continue;
+    const key = `${firmId}|${c.code}`;
+    const prev = byKey.get(key);
+    if (!prev || (c.first && (!prev.first_listed || c.first < prev.first_listed))) {
+      byKey.set(key, { tenant_id: tenantId, firm_id: firmId, product_code: c.code, first_listed: c.first, source: "registrationlisting" });
+    }
+  }
+  const codeRows = [...byKey.values()];
   for (let i = 0; i < codeRows.length; i += 2000) {
     await sql`insert into firm_product_codes ${sql(codeRows.slice(i, i + 2000) as never[], "tenant_id", "firm_id", "product_code", "first_listed", "source")}
               on conflict (tenant_id, firm_id, product_code) do update set first_listed = least(firm_product_codes.first_listed, excluded.first_listed)`;
@@ -150,13 +159,18 @@ export async function resolveFirms(sql: postgres.Sql, tenantId: string): Promise
   // Brands: UDI labeler (company_name) matched to a firm by normalised name, exact then trigram ≥ 0.85.
   let brands = 0;
   if (loads.udi) {
-    const udi = await sql<{ company: string; brands: string[] }[]>`
-      select record->>'company_name' company, array_agg(distinct record->>'brand_name') brands
-      from raw_fda_udi where load_id = ${loads.udi} and coalesce(record->>'company_name','') <> ''
+    const udi = await sql<{ company: string; brands: string[]; emails: string[] }[]>`
+      select record->>'company_name' company, array_agg(distinct record->>'brand_name') brands,
+             coalesce(array_agg(c->>'email') filter (where c->>'email' is not null), '{}') emails
+      from raw_fda_udi left join lateral jsonb_array_elements(coalesce(record->'customer_contacts','[]'::jsonb)) c on true
+      where load_id = ${loads.udi} and coalesce(record->>'company_name','') <> ''
       group by 1`;
     for (const u of udi) {
       const firmId = await matchFirm(sql, tenantId, u.company);
       if (!firmId) continue;
+      // Website domain from the labeler's support email, unless research or a person already set one.
+      const domain = mode(u.emails.map(domainFromEmail).filter((d): d is string => !!d));
+      if (domain) await sql`update firms set domain = ${domain} where id = ${firmId} and domain is null`;
       await sql`insert into firm_identifiers (tenant_id, firm_id, kind, value) values (${tenantId}, ${firmId}, 'udi_company', ${u.company})
                 on conflict (tenant_id, kind, value) do update set firm_id = excluded.firm_id`;
       const rows = u.brands.filter((b) => b && b.trim()).map((b) => ({ tenant_id: tenantId, firm_id: firmId, brand: b.trim().slice(0, 200) }));

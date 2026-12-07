@@ -72,8 +72,8 @@ describe("openFDA helpers", () => {
     });
     expect(JSON.stringify(reg)).not.toContain("us_agent");
     expect(reg.products).toEqual([{ product_code: "HCY", created_date: "2024-01-01" }]);
-    expect(trimUdi({ brand_name: "B", company_name: "C", identifiers: [1], product_codes: [{ code: "HCY", name: "n", openfda: {} }] })).toEqual({
-      brand_name: "B", company_name: "C", product_codes: [{ code: "HCY", name: "n" }],
-    });
+    expect(
+      trimUdi({ brand_name: "B", company_name: "C", identifiers: [1], product_codes: [{ code: "HCY", name: "n", openfda: {} }], customer_contacts: [{ phone: "1", email: "a@c.com" }, { phone: "2" }] }),
+    ).toEqual({ brand_name: "B", company_name: "C", product_codes: [{ code: "HCY", name: "n" }], customer_contacts: [{ email: "a@c.com" }] });
   });
 });

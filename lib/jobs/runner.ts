@@ -5,7 +5,14 @@ import { audit } from "../audit";
 import type { JobHandler } from "./handlers";
 import { complete, fail, type Job } from "./queue";
 
-export type RunOutcome = "done" | "retry" | "failed" | "cancelled" | "deferred";
+export type RunOutcome = "done" | "retry" | "failed" | "cancelled" | "deferred" | "skipped";
+
+/**
+ * Thrown by a handler that cannot run yet for a reason retrying won't fix
+ * (a missing API key, no mailbox connected). The job is cancelled with the
+ * reason instead of failing five times.
+ */
+export class JobSkipped extends Error {}
 
 /**
  * Run one claimed job: apply the kill switch and budget guard, then the handler,
@@ -44,6 +51,10 @@ export async function runJob(
     return "done";
   } catch (e) {
     const msg = e instanceof Error ? e.message : String(e);
+    if (e instanceof JobSkipped) {
+      await sql`update jobs set status = 'cancelled', last_error = ${"skipped: " + msg}, updated_at = now() where id = ${job.id}`.catch(() => {});
+      return "skipped";
+    }
     try {
       const status = await fail(sql, job.id, msg);
       return status === "failed" ? "failed" : "retry";

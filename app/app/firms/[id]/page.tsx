@@ -4,7 +4,9 @@ import { z } from "zod";
 import { activeTenant } from "@/app/_lib/tenant";
 import { requireUser } from "@/app/_lib/session";
 import { Badge, Card, PageTitle, fmtDate, fmtDateTime } from "@/app/_components/ui";
+import { isOperator } from "@/lib/auth/roles";
 import { sql, withUser } from "@/lib/db";
+import { setFirmDomain } from "./actions";
 
 /** One firm: score, reasons, claims with links, contacts, timeline (BUILD_PACK §8). */
 export default async function FirmPage({ params }: PageProps<"/app/firms/[id]">) {
@@ -66,6 +68,13 @@ export default async function FirmPage({ params }: PageProps<"/app/firms/[id]">)
           <p className="text-sm text-zinc-600">Not scored (excluded or not in the latest run).</p>
         )}
         <p className="mt-3 text-xs text-zinc-500">Establishment: {firm.establishment_types.join(", ") || "—"}{firm.domain && <> · <a className="underline" href={`https://${firm.domain}`} rel="noreferrer noopener" target="_blank">{firm.domain}</a></>}</p>
+        {isOperator(user.memberships) && (
+          <form action={setFirmDomain} className="mt-3 flex gap-2 text-sm">
+            <input type="hidden" name="firm_id" value={firm.id} />
+            <input name="domain" defaultValue={firm.domain ?? ""} placeholder="company website, e.g. acme.com" className="w-64 rounded-md border border-zinc-300 px-2 py-1" />
+            <button className="rounded-md border border-zinc-300 bg-white px-2 py-1 hover:bg-zinc-100">Save and research</button>
+          </form>
+        )}
       </Card>
 
       <div className="grid gap-6 md:grid-cols-2">

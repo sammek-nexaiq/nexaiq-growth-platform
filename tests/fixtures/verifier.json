@@ -1,0 +1,4 @@
+{
+  "jane.doe@acme-relabel.test": "safe",
+  "john.smith@acme-relabel.test": "catch_all"
+}
