@@ -22,6 +22,8 @@ const schema = z.object({
   VERIFIER_PROVIDER: z.enum(["reoon", "zerobounce"]).optional(),
   VERIFIER_API_KEY: z.string().optional(),
   HUNTER_API_KEY: z.string().optional(),
+  GOOGLE_CLIENT_ID: z.string().optional(),
+  GOOGLE_CLIENT_SECRET: z.string().optional(),
 });
 
 export type Env = z.infer<typeof schema>;

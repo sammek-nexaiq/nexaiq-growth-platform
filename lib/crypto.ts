@@ -1,5 +1,5 @@
 import "server-only";
-import { createCipheriv, createDecipheriv, randomBytes } from "node:crypto";
+import { createCipheriv, createDecipheriv, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 
 /**
  * AES-256-GCM for secrets at rest (OAuth tokens).
@@ -38,4 +38,20 @@ export function decrypt(payload: Buffer, key: Buffer = loadKey()): string {
 
 export function generateKey(): string {
   return randomBytes(32).toString("base64");
+}
+
+/** HMAC-signed value ("value.sig") for short-lived state such as the OAuth `state` parameter. */
+export function signValue(value: string, key: Buffer = loadKey()): string {
+  const sig = createHmac("sha256", key).update(`sign:${value}`).digest("base64url");
+  return `${value}.${sig}`;
+}
+
+/** The value if the signature matches, else null. */
+export function verifySigned(signed: string, key: Buffer = loadKey()): string | null {
+  const i = signed.lastIndexOf(".");
+  if (i <= 0) return null;
+  const value = signed.slice(0, i);
+  const want = Buffer.from(signValue(value, key).slice(i + 1));
+  const got = Buffer.from(signed.slice(i + 1));
+  return want.length === got.length && timingSafeEqual(want, got) ? value : null;
 }

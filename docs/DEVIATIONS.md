@@ -29,3 +29,15 @@ The build pack sets `temperature` to 0 for extraction and 0.4 for writing. Curre
 - The scheduler only enqueues job types that already have a handler. Later phases switch their schedules on by registering handlers in `lib/jobs/handlers.ts`.
 - Idempotency keys include the tenant slug, because the `jobs` unique key is `(type, idempotency_key)` with no tenant.
 - `lib/ai/pricing.ts` has the cost rates. **VERIFY** them against Anthropic pricing before trusting spend numbers.
+
+## 5. Outreach (phase 4)
+
+- **Approved claims** are only those with `"status": "approved"` in `approved_claims`. All MediTEC claims are `to_confirm` today, so every draft that mentions FDA/ISO/CE is blocked by the guard until a person approves the claim's document. This is deliberate.
+- **The guard checks the text the model wrote** (subject and body). The signature, postal address and unsubscribe line are added by code afterwards and do not count towards the one-link or 120-word limits.
+- **Link allowlist:** the build pack names "the tenant's allowlist" but the config has none. It is derived: the app's own host (intake link) plus proof-asset hosts, plus an optional `sending.link_allowlist`.
+- **Daily cap and office hours defer, they don't block.** Cap reached → the message is re-dated to tomorrow. Outside the recipient's hours → the draft is still created, with `send_after` shown on `/app/outreach`.
+- **Drafting stops until the sending config is real.** `sending.sender_name`, `sender_title`, `postal_address`, `positioning` and `ask` must not be `TO_…` placeholders, or drafting jobs are skipped with the missing keys named (CAN-SPAM needs a real address).
+- **Opt-outs never wait.** `gmail-poll`, `reply-triage` and `gmail-drop-drafts` are not stopped by the kill switch. Plain opt-out wording ("unsubscribe", "remove me", "stop emailing", …) is suppressed by code during the poll, before and independent of the triage model. An opt-out suppresses the address and its company domain (not free-mail domains), cancels unsent messages and deletes their Gmail drafts.
+- **Any human reply stops automatic follow-ups** (not only unsubscribe / not interested). An out-of-office puts the sequence back.
+- **One sequence per firm**, to the best verified contact (sourcing first). `outreach_sequences` is unique on `(tenant_id, contact_id)`.
+- **Gmail OAuth client:** `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` env vars (an Internal app in the tenant's Workspace). The redirect URI is `<APP_URL>/app/outreach/callback`. No `googleapis` package: plain REST.
