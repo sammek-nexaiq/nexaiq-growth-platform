@@ -144,13 +144,13 @@ describe.skipIf(!url)("pipeline, metrics, mirror, digest (db, fixtures)", () => 
     const r1 = await L.digest.writeDigest(sql, tenantId, NOW, { runWriter: liar });
     expect(r1).toMatchObject({ status: "sent", recipients: 2, source: "code" });
     expect(r1.digest!.headline).toBe("2 intakes, 4 emails sent, 1 quote last week");
-    const mails = outbox().slice(before);
+    const mails = outbox().slice(before).filter((m) => m.subject.startsWith("Week Maker weekly:")); // other test files share the outbox
     expect(mails.map((m) => m.to).sort()).toEqual([`admin@${T}.test`, "ops@nexa.test"]);
     expect(mails[0].text).toContain("Reply rate: 25% (last week n/a, baseline 5%)");
 
     // Same week again: nothing sent.
     expect((await L.digest.writeDigest(sql, tenantId, NOW, { runWriter: writer })).status).toBe("already_sent");
-    expect(outbox().length).toBe(before + 2);
+    expect(outbox().slice(before).filter((m) => m.subject.startsWith("Week Maker weekly:"))).toHaveLength(2);
 
     // Next week, with the fixture model: its numbers all come from the input.
     await sql`delete from audit_log where tenant_id = ${tenantId} and action = 'digest.sent'`;

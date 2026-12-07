@@ -1,6 +1,7 @@
 import "server-only";
 import type postgres from "postgres";
 import { withinBudget } from "../ai";
+import { checkBudgetAlert } from "../ai/budget-alert";
 import { audit } from "../audit";
 import type { JobHandler } from "./handlers";
 import { complete, fail, type Job } from "./queue";
@@ -40,6 +41,7 @@ export async function runJob(
       }
     }
 
+    if (handler.usesAi && job.tenant_id) await checkBudgetAlert(sql, job.tenant_id).catch(() => {}); // alert at 80 %, once a month
     if (handler.usesAi && !(await withinBudget(sql, job.tenant_id))) {
       await sql`update jobs set status = 'queued', run_after = now() + interval '1 hour',
                 last_error = 'AI budget reached; deferred', updated_at = now() where id = ${job.id}`;

@@ -1,4 +1,5 @@
 import "server-only";
+import { acceptedLessons } from "../lessons/accepted";
 import type postgres from "postgres";
 import type { CallInput, CallResult } from "../ai";
 import type { OutreachDraft } from "../ai/prompts/outreach-writer";
@@ -116,7 +117,7 @@ export async function draftMessage(sql: postgres.Sql, messageId: string, deps: D
       await sql`update outreach_messages set status = 'blocked', note = 'no verified research claim to write from' where id = ${m.id}`;
       return { status: "blocked", failures: [{ rule: "fact_claim", detail: "firm has no verified research claims" }] };
     }
-    const lessons = await sql<{ text: string }[]>`select text from lessons where tenant_id = ${m.tenant_id} and status = 'accepted' and kind in ('tone','content') order by decided_at desc nulls last limit 10`;
+    const lessons = await acceptedLessons(sql, m.tenant_id);
     const sent = prev.filter((p) => p.status === "sent").map((p) => `Step ${p.step}. Subject: ${p.sent_subject ?? ""}\n${p.sent_body ?? ""}`);
     const firstName = (m.contact_name ?? "").trim().split(/\s+/)[0] || "there";
     const user =
@@ -126,7 +127,7 @@ export async function draftMessage(sql: postgres.Sql, messageId: string, deps: D
       (sent.length ? `Previous messages as sent:\n${wrapUntrusted(sent.join("\n\n"), "sent_thread")}\n` : "");
     const res = await deps.runWriter({
       tenantId: m.tenant_id,
-      tenantContext: tenantContext(settings, lessons.map((l) => l.text)),
+      tenantContext: tenantContext(settings, lessons),
       messages: [{ role: "user", content: user }],
       ref: { table: "outreach_messages", id: m.id },
     });

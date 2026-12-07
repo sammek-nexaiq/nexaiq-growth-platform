@@ -18,6 +18,7 @@ export default async function FirmsPage({ searchParams }: PageProps<"/app/firms"
   const tier = typeof sp.tier === "string" && ["A", "B", "C"].includes(sp.tier) ? sp.tier : null;
   const q = typeof sp.q === "string" ? sp.q.trim().slice(0, 80) : "";
   const stage = typeof sp.stage === "string" ? sp.stage : null;
+  const code = typeof sp.code === "string" && /^[A-Z]{3}$/.test(sp.code) ? sp.code : null; // FDA product code (radar segment)
   const page = Math.max(0, Number(sp.page ?? 0) || 0);
 
   const data = await withUser(sql(), user.id, async (tx) => {
@@ -32,6 +33,7 @@ export default async function FirmsPage({ searchParams }: PageProps<"/app/firms"
         and (${tier}::text is null or s.tier = ${tier})
         and (${q} = '' or f.name ilike ${"%" + q + "%"})
         and (${stage}::text is null or st.stage = ${stage})
+        and (${code}::text is null or exists (select 1 from firm_product_codes c where c.firm_id = s.firm_id and c.product_code = ${code}))
       order by s.score desc, f.name
       limit ${PAGE + 1} offset ${page * PAGE}`;
     const [{ n }] = await tx<{ n: number }[]>`select count(*)::int n from firm_merge_review where tenant_id = ${tenant.id} and decision is null`;
@@ -43,7 +45,7 @@ export default async function FirmsPage({ searchParams }: PageProps<"/app/firms"
   const more = rows.length > PAGE;
   const link = (p: Record<string, string | number | null>) => {
     const u = new URLSearchParams();
-    const merged = { tier, q, stage, page: 0, ...p };
+    const merged = { tier, q, stage, code, page: 0, ...p };
     for (const [k, v] of Object.entries(merged)) if (v !== null && v !== "" && !(k === "page" && v === 0)) u.set(k, String(v));
     return `/app/firms${u.size ? `?${u}` : ""}`;
   };
@@ -53,6 +55,11 @@ export default async function FirmsPage({ searchParams }: PageProps<"/app/firms"
       <PageTitle sub={<>Run of {fmtDateTime(run.ran_at)} · {run.stats.candidates ?? "?"} candidates after exclusions · tiers A {run.stats.tiers?.A ?? 0} / B {run.stats.tiers?.B ?? 0} / C {run.stats.tiers?.C ?? 0}</>}>
         Firms
       </PageTitle>
+      {code && (
+        <p className="mb-3 text-sm text-zinc-700">
+          Firms listing FDA product code <b>{code}</b> · <Link className="underline" href={link({ code: null })}>clear</Link>
+        </p>
+      )}
       <div className="mb-4 flex flex-wrap items-center gap-2 text-sm">
         {[null, "A", "B", "C"].map((t) => (
           <Link key={t ?? "all"} href={link({ tier: t })} className={`rounded-md border px-2 py-1 ${tier === t ? "border-zinc-900 bg-zinc-900 text-white" : "border-zinc-300 bg-white"}`}>

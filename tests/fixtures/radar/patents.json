@@ -1,0 +1,5 @@
+[
+  {"patent_id": "12345678", "kind": "new", "title": "Self-retaining silicone cervical cap", "grant_date": "2026-10-27", "cpc": ["A61F6/08"], "abstract": "A moulded silicone cap with a retaining rim."},
+  {"patent_id": "7000001", "kind": "term", "title": "Disposable speculum with integrated illumination", "filing_date": "2006-12-01", "cpc": ["A61B1/32"], "abstract": "A speculum moulded in one piece with a light guide."},
+  {"patent_id": "7000002", "kind": "new", "title": "Insulin pump cassette", "grant_date": "2026-11-03", "cpc": ["A61M5/142"], "abstract": "A pump cassette."}
+]

@@ -10,10 +10,10 @@ export default async function AppLayout({ children }: LayoutProps<"/app">) {
   return (
     <div className="min-h-full">
       <header className="border-b border-zinc-200 bg-white">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-3">
-          <div className="flex items-center gap-4">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-y-2 px-6 py-3">
+          <div className="flex flex-wrap items-center gap-4">
             <Link href="/app" className="font-semibold">NexaIQ Growth</Link>
-            <nav className="flex gap-1" data-testid="nav">
+            <nav className="flex flex-wrap gap-1" data-testid="nav">
               {navFor(user.memberships).map((n) => (
                 <NavLink key={n.href} href={n.href}>{n.label}</NavLink>
               ))}

@@ -58,3 +58,12 @@ The build pack sets `temperature` to 0 for extraction and 0.4 for writing. Curre
 - **Digest numbers are guarded in code.** If the model's text contains any number not present in its input, the code-written digest is sent instead. The digest is still sent when there is no model key or the AI budget is used up.
 - **Digest recipients** are the tenant's `client_admin` members plus `OPERATOR_EMAIL`; sent at most once per week (recorded in `audit_log` as `digest.sent`).
 - **Stage moves from the board are limited to manual stages** (quoted, sample requested, validation, ordered, lost). Earlier stages are only set by the system.
+
+## 8. Radar, lessons, settings (phase 8)
+
+- **No PatentsView client.** PatentsView has moved to the USPTO Open Data Portal (patentsview.org redirects to its transition guide; the old API host no longer resolves; ODP needs a USPTO.gov account with MFA and an activated API key). The patent source works on fixtures only and reports itself unavailable in live mode until the ODP endpoint and fields are confirmed.
+- **"Discovery segment" for an Interested card** is the firms list filtered by the card's product code (`/app/firms?code=XXX`), not a new table.
+- **A radar card the checks reject is not retried automatically** (`card_error` is kept); clearing the column lets the next run try again.
+- **Lessons are filtered in code** for prices, numbers, certifications, approvals and capability statements, on top of the prompt's rule. Capability lessons are notes for whoever edits Settings; they do not change the fit checker automatically.
+- **Settings edits the whole config as JSON** (validated) rather than a form per section. Data export and tenant deletion are not built yet.
+- **Budget alert** runs inside the job runner before any AI job, once per tenant per month.
