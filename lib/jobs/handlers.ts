@@ -2,6 +2,7 @@ import "server-only";
 import type postgres from "postgres";
 import { audit } from "../audit";
 import { discoveryHandlers } from "../discovery/jobs";
+import { intakeHandlers } from "../intake/jobs";
 import { outreachHandlers } from "../outreach/jobs";
 import { researchHandlers } from "../research/jobs";
 import type { Job } from "./queue";
@@ -43,4 +44,5 @@ export const handlers: Record<string, JobHandler> = {
   ...discoveryHandlers,
   ...researchHandlers,
   ...outreachHandlers,
+  ...intakeHandlers,
 };

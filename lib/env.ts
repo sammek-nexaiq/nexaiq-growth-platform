@@ -24,6 +24,9 @@ const schema = z.object({
   HUNTER_API_KEY: z.string().optional(),
   GOOGLE_CLIENT_ID: z.string().optional(),
   GOOGLE_CLIENT_SECRET: z.string().optional(),
+  NEXT_PUBLIC_TURNSTILE_SITE_KEY: z.string().optional(),
+  TURNSTILE_SECRET_KEY: z.string().optional(),
+  OPERATOR_EMAIL: z.string().optional(),
 });
 
 export type Env = z.infer<typeof schema>;

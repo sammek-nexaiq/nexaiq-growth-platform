@@ -41,3 +41,12 @@ The build pack sets `temperature` to 0 for extraction and 0.4 for writing. Curre
 - **Any human reply stops automatic follow-ups** (not only unsubscribe / not interested). An out-of-office puts the sequence back.
 - **One sequence per firm**, to the best verified contact (sourcing first). `outreach_sequences` is unique on `(tenant_id, contact_id)`.
 - **Gmail OAuth client:** `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` env vars (an Internal app in the tenant's Workspace). The redirect URI is `<APP_URL>/app/outreach/callback`. No `googleapis` package: plain REST.
+
+## 6. Intake (phase 5)
+
+- **File storage is Postgres for now** (`intake_blobs`, bytea), not a bucket. Vercel functions accept at most 4.5 MB per request, so the browser sends files in 3 MB chunks (`/rfq/[tenant]/api/upload`, offset-checked, retry-safe). Files are private and served only through a role-checked route. No new paid service was added; a Railway bucket (S3-compatible, presigned uploads) can replace `lib/storage` later if volume grows. 5 × 25 MB per intake fits comfortably at pilot volumes.
+- **Submission is three requests** (start → chunks → finish) instead of one form post, for the same reason. The upload secret is returned once and stored hashed.
+- **Turnstile without keys uses Cloudflare's documented always-pass test keys** (`1x00000000000000000000AA`). Set `NEXT_PUBLIC_TURNSTILE_SITE_KEY` and `TURNSTILE_SECRET_KEY` before the form is public. There is also a honeypot field and a limit of 5 intakes per network per hour.
+- **Emails go out from the worker** (`intake-notify`), not from the request, so a slow Resend call never blocks the buyer. With Resend's `onboarding@resend.dev` sender, mail only reaches the Resend account owner; buyer confirmations need a verified sending domain.
+- **Sales inbox** comes from `config.intake.notify`; while that is a placeholder, `OPERATOR_EMAIL` gets the notification.
+- **CAD and other non-PDF/image files** are stored but not sent to the model; the spec lists them as "file attached, not read". Images over 5 MB (API limit) and files beyond 20 MB per intake are treated the same way.
