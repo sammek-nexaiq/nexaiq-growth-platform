@@ -7,6 +7,7 @@ export const NAV: { href: string; label: string; min: Role; operatorOnly?: boole
   { href: "/app/review", label: "Review", min: "operator", operatorOnly: true },
   { href: "/app/outreach", label: "Outreach", min: "client_approver" },
   { href: "/app/intake", label: "Intake", min: "client_viewer" },
+  { href: "/app/pipeline", label: "Pipeline", min: "client_viewer" },
 ];
 
 const RANK: Record<Role, number> = { client_viewer: 1, client_approver: 2, client_admin: 3, operator: 4 };

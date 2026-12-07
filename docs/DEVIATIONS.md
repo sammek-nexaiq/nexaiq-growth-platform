@@ -50,3 +50,11 @@ The build pack sets `temperature` to 0 for extraction and 0.4 for writing. Curre
 - **Emails go out from the worker** (`intake-notify`), not from the request, so a slow Resend call never blocks the buyer. With Resend's `onboarding@resend.dev` sender, mail only reaches the Resend account owner; buyer confirmations need a verified sending domain.
 - **Sales inbox** comes from `config.intake.notify`; while that is a placeholder, `OPERATOR_EMAIL` gets the notification.
 - **CAD and other non-PDF/image files** are stored but not sent to the model; the spec lists them as "file attached, not read". Images over 5 MB (API limit) and files beyond 20 MB per intake are treated the same way.
+
+## 7. Pipeline and reporting (phase 7)
+
+- **No `googleapis` package for Sheets.** The service-account JWT is signed with `node:crypto` and the Sheets REST API is called directly (same approach as Gmail). The key may be raw JSON or base64 in `GOOGLE_SHEETS_SERVICE_ACCOUNT_JSON`.
+- **The mirror replaces whole tabs** (clear + write) rather than upserting rows: the Sheet is a read-only copy; edits there are overwritten.
+- **Digest numbers are guarded in code.** If the model's text contains any number not present in its input, the code-written digest is sent instead. The digest is still sent when there is no model key or the AI budget is used up.
+- **Digest recipients** are the tenant's `client_admin` members plus `OPERATOR_EMAIL`; sent at most once per week (recorded in `audit_log` as `digest.sent`).
+- **Stage moves from the board are limited to manual stages** (quoted, sample requested, validation, ordered, lost). Earlier stages are only set by the system.

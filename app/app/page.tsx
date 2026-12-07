@@ -4,6 +4,9 @@ import { sql, withUser } from "@/lib/db";
 import { isPlaceholder } from "@/lib/tenant/config";
 import { enqueueTestJob } from "./actions";
 import { AutoRefresh } from "./auto-refresh";
+import { WeekPanel } from "./week-panel";
+import { activeTenant } from "@/app/_lib/tenant";
+import { addDays, baselines, needsYou, weekMetrics, weekStart } from "@/lib/metrics/week";
 
 type TenantRow = { id: string; slug: string; name: string; outreach_paused: boolean; config: Record<string, unknown> };
 type JobRow = { id: string; type: string; status: string; attempts: number; created_at: Date; updated_at: Date; last_error: string | null };
@@ -26,11 +29,25 @@ export default async function Dashboard() {
       : [],
   }));
 
+  const tenant = await activeTenant(user);
+  const week = tenant
+    ? await withUser(sql(), user.id, async (tx) => {
+        const from = weekStart(new Date());
+        return {
+          thisWeek: await weekMetrics(tx, tenant.id, from),
+          lastWeek: await weekMetrics(tx, tenant.id, addDays(from, -7)),
+          base: await baselines(tx, tenant.id),
+          needs: await needsYou(tx, tenant.id),
+        };
+      })
+    : null;
+
   const pending = (jobs ?? []).some((j) => j.status === "queued" || j.status === "running");
 
   return (
     <div className="space-y-10">
       <AutoRefresh active={pending} />
+      {week && <WeekPanel {...week} />}
 
       <section>
         <h1 className="text-lg font-semibold">Tenants</h1>
