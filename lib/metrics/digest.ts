@@ -1,4 +1,5 @@
 import "server-only";
+import { createHash } from "node:crypto";
 import type postgres from "postgres";
 import type { CallInput, CallResult } from "../ai/call";
 import type { Digest } from "../ai/prompts/digest-writer";
@@ -84,9 +85,16 @@ export async function writeDigest(sql: postgres.Sql, tenantId: string, now: Date
     `\nThe numbers:\n${table}`,
     `\nOpen the dashboard: ${app}/app`,
   ].join("\n");
+  // One audit row per recipient (address hashed), so a retry after a failed send skips who already has it.
+  const already = new Set(
+    (await sql<{ h: string }[]>`select detail->>'to' h from audit_log where tenant_id = ${tenantId} and action = 'digest.mail' and detail->>'week' = ${weekKey}`).map((r) => r.h),
+  );
   for (const addr of to.filter(real)) {
+    const h = createHash("sha256").update(addr.toLowerCase()).digest("hex").slice(0, 16);
+    if (already.has(h)) continue;
     const r = await sendEmail({ to: addr, subject: `${company} weekly: ${digest.headline}`, text });
     if (!r.ok) throw new Error(`digest email: ${r.error}`);
+    await audit(sql, { tenantId, action: "digest.mail", entity: "tenants", entityId: tenantId, detail: { week: weekKey, to: h } });
   }
   const sent = to.filter(real).length;
   await audit(sql, { tenantId, action: "digest.sent", entity: "tenants", entityId: tenantId, detail: { week: weekKey, recipients: sent, source } });

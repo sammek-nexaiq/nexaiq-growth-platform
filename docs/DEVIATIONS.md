@@ -67,3 +67,5 @@ The build pack sets `temperature` to 0 for extraction and 0.4 for writing. Curre
 - **Lessons are filtered in code** for prices, numbers, certifications, approvals and capability statements, on top of the prompt's rule. Capability lessons are notes for whoever edits Settings; they do not change the fit checker automatically.
 - **Settings edits the whole config as JSON** (validated) rather than a form per section. Data export and tenant deletion are not built yet.
 - **Budget alert** runs inside the job runner before any AI job, once per tenant per month.
+- **Budget guard: alert at 80 %, pause at 100 %.** BUILD_PACK §5 can be read as "pause and alert at 80 %". Here AI jobs keep running between 80 % and 100 % after the alert email, so a busy week does not stop research before anyone has seen the warning. Lower `budget.monthly_ai_usd_cap` to pause earlier.
+- **Test DB = dev DB locally.** `tests/queue.db.test.ts` claims any queued job, so running the DB tests against the dev database can leave the dev tenant's queued jobs `running` until stuck-job recovery. Use a separate test database when the local worker matters.

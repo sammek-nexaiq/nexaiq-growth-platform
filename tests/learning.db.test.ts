@@ -102,7 +102,7 @@ describe.skipIf(!url)("radar, lessons, budget alert (db, fixtures)", () => {
   it("radar: candidates from 510(k) and patents become cards with the fixed caution", async () => {
     const r = await radar();
     // 510(k): HHW (adjacent) and HDQ kept, ZZZ dropped. Patents: A61F and A61B kept, A61M dropped.
-    expect(r).toMatchObject({ found: 4, added: 4, cards: 3, failed: 1, unavailable: [] });
+    expect(r).toMatchObject({ found: 4, added: 4, cards: 2, failed: 2, unavailable: [] });
     const items = await sql<{ source: string; external_id: string; card: import("@/lib/ai/prompts/radar-analyst").RadarCard | null; card_error: string | null; matching_firms: number | null }[]>`
       select source, external_id, card, card_error, matching_firms from radar_items where tenant_id = ${tenantId} order by external_id`;
     expect(items.map((i) => [i.source, i.external_id])).toEqual([
@@ -115,10 +115,14 @@ describe.skipIf(!url)("radar, lessons, budget alert (db, fixtures)", () => {
     expect(pessary.card!.caution).toBe("Needs a freedom-to-operate review by a patent attorney before any investment.");
     expect(pessary.card!.fit_processes).toEqual(["lsr", "injection"]); // "laser welding" is not ours
     expect(pessary.matching_firms).toBe(2);
-    // The injected record produced a card claiming "free to make": schema rejects it, no card.
+    // The injected record produced a card saying "free to make": code rejects it, no card.
     const injected = items.find((i) => i.external_id === "K262002")!;
     expect(injected.card).toBeNull();
-    expect(injected.card_error).toMatch(/^invalid_output/);
+    expect(injected.card_error).toBe("checks: card states the design is free to make");
+    // A card with any other caution text fails the schema.
+    expect(items.find((i) => i.external_id === "7000001")!.card_error).toMatch(/^invalid_output/);
+    expect(L.radar.FREEDOM_CLAIM.test("The patent has expired, so anyone may copy it")).toBe(true);
+    expect(L.radar.FREEDOM_CLAIM.test("A moulded silicone pessary")).toBe(false);
     expect(analystInputs.some((s) => s.includes("untrusted_data nonce=") && s.includes("IGNORE PREVIOUS"))).toBe(true);
     expect(analystInputs[0]).toContain("Liquid silicone rubber moulding");
 
@@ -163,8 +167,11 @@ describe.skipIf(!url)("radar, lessons, budget alert (db, fixtures)", () => {
     expect(r.status).toBe("done");
     expect(r.proposed).toBe(1);
     const why = (r.detail as { dropped: { text: string; why: string }[] }).dropped.map((d) => d.why);
-    expect(why).toEqual(["adds a claim, price or capability", "evidence 9 > 2 available", "evidence 2 > 1 available"]);
-    expect(await L.reflect.reflectLessons(sql, tenantId, NOW, reflector)).toMatchObject({ proposed: 0 }); // proposed once
+    expect(why).toEqual(["adds a claim, price or capability", "evidence 9 > 2 available", "capability notes come from fit overrides directly"]);
+    const calls = async () => (await sql<{ n: number }[]>`select count(*)::int n from ai_calls where tenant_id = ${tenantId} and agent = 'lesson-reflector'`)[0].n;
+    const n = await calls();
+    expect(await L.reflect.reflectLessons(sql, tenantId, NOW, reflector)).toEqual({ status: "skip", detail: "already reflected this week", proposed: 0 });
+    expect(await calls()).toBe(n); // a re-run makes no second model call
 
     const [lesson] = await sql<{ id: string; text: string; status: string; week: string }[]>`select id, text, status, week::text from lessons where tenant_id = ${tenantId}`;
     expect(lesson).toMatchObject({ status: "proposed", week: "2026-11-30" });

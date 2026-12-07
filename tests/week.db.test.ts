@@ -152,8 +152,13 @@ describe.skipIf(!url)("pipeline, metrics, mirror, digest (db, fixtures)", () => 
     expect((await L.digest.writeDigest(sql, tenantId, NOW, { runWriter: writer })).status).toBe("already_sent");
     expect(outbox().slice(before).filter((m) => m.subject.startsWith("Week Maker weekly:"))).toHaveLength(2);
 
-    // Next week, with the fixture model: its numbers all come from the input.
+    // A retry after a crash between sends (week marker missing) skips recipients who already have it.
     await sql`delete from audit_log where tenant_id = ${tenantId} and action = 'digest.sent'`;
+    await L.digest.writeDigest(sql, tenantId, NOW, { runWriter: liar });
+    expect(outbox().slice(before).filter((m) => m.subject.startsWith("Week Maker weekly:"))).toHaveLength(2);
+
+    // Next week, with the fixture model: its numbers all come from the input.
+    await sql`delete from audit_log where tenant_id = ${tenantId} and action in ('digest.sent', 'digest.mail')`;
     const r2 = await L.digest.writeDigest(sql, tenantId, NOW, { runWriter: writer });
     expect(r2.source).toBe("ai");
     expect(r2.digest!.headline).toMatch(/2 intakes/);

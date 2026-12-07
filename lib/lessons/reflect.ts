@@ -3,6 +3,7 @@ import type postgres from "postgres";
 import type { CallInput, CallResult } from "../ai/call";
 import type { LessonProposals } from "../ai/prompts/lesson-reflector";
 import { wrapUntrusted } from "../ai/untrusted";
+import { audit } from "../audit";
 import { addDays, weekStart } from "../metrics/week";
 
 /**
@@ -23,6 +24,9 @@ export async function reflectLessons(sql: postgres.Sql, tenantId: string, now: D
   const to = weekStart(now);
   const from = addDays(to, -7);
   const week = new Date(from.getTime() + 330 * 60_000).toISOString().slice(0, 10); // Monday, India date
+  // Once per week: a re-run of the job never calls the model again.
+  const [done] = await sql`select 1 from audit_log where tenant_id = ${tenantId} and action = 'lessons.reflected' and detail->>'week' = ${week} limit 1`;
+  if (done) return { status: "skip" as const, detail: "already reflected this week", proposed: 0 };
   const edits = (
     await sql<{ id: string; subject: string | null; body: string | null; sent_subject: string | null; sent_body: string | null }[]>`
       select id, subject, body, sent_subject, sent_body from outreach_messages
@@ -47,8 +51,10 @@ export async function reflectLessons(sql: postgres.Sql, tenantId: string, now: D
   const dropped: { text: string; why: string }[] = [];
   let proposed = 0;
   for (const l of res.data.lessons) {
-    const max = l.kind === "capability" ? overrides.length : edits.length;
-    if (l.evidence_count > max) dropped.push({ text: l.text, why: `evidence ${l.evidence_count} > ${max} available` });
+    const max = edits.length;
+    // Each fit override already becomes its own capability note (decideFit); the reflector adds only wording lessons.
+    if (l.kind === "capability") dropped.push({ text: l.text, why: "capability notes come from fit overrides directly" });
+    else if (l.evidence_count > max) dropped.push({ text: l.text, why: `evidence ${l.evidence_count} > ${max} available` });
     else if (FORBIDDEN_LESSON.test(l.text)) dropped.push({ text: l.text, why: "adds a claim, price or capability" });
     else {
       const r = await sql`
@@ -58,5 +64,6 @@ export async function reflectLessons(sql: postgres.Sql, tenantId: string, now: D
       proposed += r.length;
     }
   }
+  await audit(sql, { tenantId, action: "lessons.reflected", entity: "tenants", entityId: tenantId, detail: { week, proposed, dropped: dropped.length, ai_call_id: res.aiCallId } });
   return { status: "done" as const, detail: dropped.length ? { dropped } : null, proposed };
 }

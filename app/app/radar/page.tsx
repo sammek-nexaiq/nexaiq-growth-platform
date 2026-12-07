@@ -53,7 +53,7 @@ export default async function RadarPage() {
                   <p className="rounded bg-amber-50 p-2 text-xs text-amber-900">{i.card.caution}</p>
                 </div>
               ) : (
-                <p className="mt-2 text-sm text-zinc-500">{i.card_error ? (i.card_error.startsWith("invalid_output") ? "Card not written: the summary failed the platform's checks." : "Card not written: the model call failed.") : "Card not written yet."}</p>
+                <p className="mt-2 text-sm text-zinc-500">{i.card_error ? ((i.card_error.startsWith("invalid_output") || i.card_error.startsWith("checks")) ? "Card not written: the summary failed the platform's checks." : "Card not written: the model call failed.") : "Card not written yet."}</p>
               )}
               <div className="mt-3 flex items-center gap-2">
                 {i.decision ? (

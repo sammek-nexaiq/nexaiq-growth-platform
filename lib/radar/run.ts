@@ -13,6 +13,9 @@ import { SourceUnavailable, patents, recentClearances, type RadarCandidate } fro
  * then the analyst writes a card per new item. Code keeps the caution line
  * fixed and drops processes the tenant does not have.
  */
+/** A card must never suggest a design is free to copy; the caution is the only patent statement. */
+export const FREEDOM_CLAIM = /\b(free to (make|use|copy|manufacture)|unprotected|(has|have) expired|patent (has )?expired|off[- ]patent|public domain|no (patent|ip) (issues|risk|protection))\b/i;
+
 export type RadarDeps = {
   runAnalyst: (input: CallInput) => Promise<CallResult<RadarCard>>;
   clearances?: typeof recentClearances;
@@ -78,6 +81,11 @@ export async function runRadar(sql: postgres.Sql, tenantId: string, now: Date, d
     if (!res.ok) {
       failed++;
       await sql`update radar_items set card_error = ${`${res.status}: ${res.error}`.slice(0, 300)} where id = ${item.id}`;
+      continue;
+    }
+    if (FREEDOM_CLAIM.test(`${res.data.title} ${res.data.what_it_is}`)) {
+      failed++;
+      await sql`update radar_items set card_error = 'checks: card states the design is free to make' where id = ${item.id}`;
       continue;
     }
     const card: RadarCard = {
