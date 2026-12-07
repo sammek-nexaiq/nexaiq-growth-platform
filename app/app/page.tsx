@@ -1,0 +1,105 @@
+import { requireUser } from "@/app/_lib/session";
+import { supabaseServer } from "@/app/_lib/supabase/server";
+import { isOperator } from "@/lib/auth/roles";
+import { isPlaceholder } from "@/lib/tenant/config";
+import { enqueueTestJob } from "./actions";
+import { AutoRefresh } from "./auto-refresh";
+
+type TenantRow = { id: string; slug: string; name: string; outreach_paused: boolean; config: Record<string, unknown> };
+type JobRow = { id: number; type: string; status: string; attempts: number; created_at: string; updated_at: string; last_error: string | null };
+
+const fmt = (iso: string) =>
+  new Date(iso).toLocaleString("en-GB", { timeZone: "Asia/Kolkata", dateStyle: "short", timeStyle: "medium" });
+
+/** Phase 0 dashboard: seeded tenant (read under RLS) and the worker check. */
+export default async function Dashboard() {
+  const user = await requireUser();
+  const supabase = await supabaseServer();
+  const operator = isOperator(user.memberships);
+
+  const { data: tenants } = await supabase.from("tenants").select("id, slug, name, outreach_paused, config").order("slug");
+  const { data: weights } = await supabase.from("scoring_weights").select("tenant_id, version, weights");
+  const { data: codes } = await supabase.from("capability_codes").select("tenant_id, product_code");
+  const { data: jobs } = operator
+    ? await supabase.from("jobs").select("id, type, status, attempts, created_at, updated_at, last_error").order("id", { ascending: false }).limit(8)
+    : { data: [] as JobRow[] };
+
+  const pending = (jobs ?? []).some((j) => j.status === "queued" || j.status === "running");
+
+  return (
+    <div className="space-y-10">
+      <AutoRefresh active={pending} />
+
+      <section>
+        <h1 className="text-lg font-semibold">Tenants</h1>
+        {(tenants ?? []).length === 0 ? (
+          <p className="mt-2 text-sm text-zinc-600">No tenant visible to this account. Ask the operator for access.</p>
+        ) : (
+          (tenants as TenantRow[]).map((t) => {
+            const cfg = t.config;
+            const claims = (cfg.approved_claims as { id: string; status: string }[] | undefined) ?? [];
+            const processes = ((cfg.capabilities as { processes?: { label: string }[] })?.processes ?? []).map((p) => p.label);
+            const w = (weights ?? []).filter((x) => x.tenant_id === t.id);
+            const nCodes = (codes ?? []).filter((x) => x.tenant_id === t.id).length;
+            const todo = JSON.stringify(cfg).match(/TO_[A-Z_]+/g)?.length ?? 0;
+            return (
+              <div key={t.id} data-testid={`tenant-${t.slug}`} className="mt-3 rounded-lg border border-zinc-200 bg-white p-5">
+                <div className="flex items-baseline justify-between">
+                  <h2 className="font-medium">{t.name} <span className="text-sm text-zinc-500">/{t.slug}</span></h2>
+                  <span className={`text-xs ${t.outreach_paused ? "text-red-700" : "text-emerald-700"}`}>
+                    outreach {t.outreach_paused ? "paused" : "active"}
+                  </span>
+                </div>
+                {typeof cfg.description === "string" && <p className="mt-2 text-sm text-zinc-700">{cfg.description}</p>}
+                <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-2 text-sm sm:grid-cols-4">
+                  <div><dt className="text-zinc-500">Processes</dt><dd>{processes.length}</dd></div>
+                  <div><dt className="text-zinc-500">Capability codes</dt><dd>{nCodes}</dd></div>
+                  <div><dt className="text-zinc-500">Scoring weights</dt><dd>{w.map((x) => `v${x.version}`).join(", ") || "none"}</dd></div>
+                  <div><dt className="text-zinc-500">Fields to confirm</dt><dd>{todo}</dd></div>
+                </dl>
+                <p className="mt-3 text-xs text-zinc-500">
+                  Claims: {claims.map((c) => `${c.id} (${isPlaceholder(c.status) ? "to confirm" : c.status})`).join(" · ")}
+                </p>
+              </div>
+            );
+          })
+        )}
+      </section>
+
+      {operator && (
+        <section>
+          <div className="flex items-center justify-between">
+            <h2 className="text-lg font-semibold">Worker check</h2>
+            {tenants?.[0] && (
+              <form action={enqueueTestJob}>
+                <input type="hidden" name="tenant_id" value={tenants[0].id} />
+                <button className="rounded-md bg-zinc-900 px-3 py-1.5 text-sm font-medium text-white hover:bg-zinc-700">
+                  Enqueue test job
+                </button>
+              </form>
+            )}
+          </div>
+          <p className="mt-1 text-sm text-zinc-600">The app only writes a row to <code>jobs</code>; the worker claims and runs it.</p>
+          <table className="mt-3 w-full overflow-hidden rounded-lg border border-zinc-200 bg-white text-sm" data-testid="jobs">
+            <thead className="bg-zinc-100 text-left text-zinc-600">
+              <tr><th className="px-3 py-2">#</th><th className="px-3 py-2">Type</th><th className="px-3 py-2">Status</th><th className="px-3 py-2">Attempts</th><th className="px-3 py-2">Created (IST)</th><th className="px-3 py-2">Updated (IST)</th></tr>
+            </thead>
+            <tbody>
+              {(jobs as JobRow[]).map((j) => (
+                <tr key={j.id} className="border-t border-zinc-100">
+                  <td className="px-3 py-2">{j.id}</td>
+                  <td className="px-3 py-2">{j.type}</td>
+                  <td className={`px-3 py-2 font-medium ${j.status === "done" ? "text-emerald-700" : j.status === "failed" ? "text-red-700" : "text-amber-700"}`} title={j.last_error ?? undefined}>{j.status}</td>
+                  <td className="px-3 py-2">{j.attempts}</td>
+                  <td className="px-3 py-2">{fmt(j.created_at)}</td>
+                  <td className="px-3 py-2">{fmt(j.updated_at)}</td>
+                </tr>
+              ))}
+              {(jobs ?? []).length === 0 && <tr><td colSpan={6} className="px-3 py-4 text-zinc-500">No jobs yet.</td></tr>}
+            </tbody>
+          </table>
+        </section>
+      )}
+    </div>
+  );
+}

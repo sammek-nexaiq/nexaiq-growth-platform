@@ -1,0 +1,74 @@
+{
+  "_note": "Fill everything marked TO_CONFIRM in the discovery session. Claims marked to_confirm are blocked by the guard until status is 'approved' and a document is attached.",
+  "slug": "meditec",
+  "name": "MediTEC Devices",
+  "description": "Contract and private-label manufacturer of medical devices in Vasai, India: liquid silicone rubber moulding, extrusion, injection moulding, stainless steel instruments, RF welding, cleanroom assembly.",
+  "business_mix": { "private_label_share": "TO_CONFIRM", "build_to_print_share": "TO_CONFIRM", "own_brand_share": "TO_CONFIRM" },
+
+  "capabilities": {
+    "processes": [
+      { "key": "lsr", "label": "Liquid silicone rubber moulding", "notes": "TO_CONFIRM" },
+      { "key": "extrusion", "label": "Tubing extrusion", "notes": "TO_CONFIRM" },
+      { "key": "injection", "label": "Injection moulding", "notes": "TO_CONFIRM" },
+      { "key": "stainless", "label": "Stainless steel instruments", "notes": "TO_CONFIRM" },
+      { "key": "rf_welding", "label": "RF welding", "notes": "TO_CONFIRM" },
+      { "key": "cleanroom", "label": "Cleanroom assembly", "class": "TO_CONFIRM" }
+    ],
+    "materials": ["TO_CONFIRM"],
+    "sterilisation": ["TO_CONFIRM e.g. EtO via partner"],
+    "product_codes": [
+      { "product_code": "TO_FILL_FROM_FDA_LISTINGS", "label": "", "strength": 1.0 }
+    ],
+    "moq": { "default_units": "TO_CONFIRM" },
+    "capacity_notes": "TO_CONFIRM: lines with spare capacity",
+    "out_of_scope": ["Implantable devices", "Active electronic devices", "TO_CONFIRM"]
+  },
+
+  "range_catalogue": [
+    { "id": "TO_FILL", "name": "", "variants": [], "moq": null }
+  ],
+
+  "positioning": "TO_CONFIRM. Draft: An FDA-registered, ISO 13485 manufacturer in India making devices under your brand, for teams that want a second reliable source.",
+  "ask": "Send us your specification for a free feasibility check within 48 hours.",
+
+  "approved_claims": [
+    { "id": "fda_registered", "text": "FDA-registered establishment", "document": "TO_ATTACH registration listing", "status": "to_confirm" },
+    { "id": "iso13485", "text": "ISO 13485 certified", "document": "TO_ATTACH certificate", "status": "to_confirm" },
+    { "id": "ce_mdr", "text": "CE marking under EU MDR for listed products", "document": "TO_ATTACH certificate", "status": "to_confirm" },
+    { "id": "us_brands", "text": "Already manufactures for US medical brands (unnamed)", "document": "TO_CONFIRM", "status": "to_confirm" }
+  ],
+  "never_name": ["Sklar", "Shoney Scientific", "Gynex", "1Scope", "TO_ADD all current customers"],
+  "banned_phrases": ["I hope this finds you well", "revolutionary", "best in class", "guaranteed", "cheapest", "world-class", "100%"],
+  "proof_assets": [
+    { "title": "Capability overview (PDF)", "url": "TO_UPLOAD" },
+    { "title": "Certificates", "url": "TO_UPLOAD" }
+  ],
+
+  "exclusions": {
+    "customers": ["TO_FILL"],
+    "agent_network": ["Shoney Scientific", "TO_CONFIRM relabeling partners"],
+    "competitor_domains": [],
+    "countries_allowed": ["US"]
+  },
+
+  "scoring": { "weights_v1": { "overlap": 35, "buyer_type": 30, "activity": 15, "brands": 10, "market": 10 }, "tier_a_size": 50, "tier_a_min_score": 60 },
+  "research": { "max_pages": 3, "refresh_days": 90, "max_contacts_per_firm": 2 },
+
+  "sending": {
+    "mailbox": "TO_CONFIRM e.g. partnerships@meditec-[sendingdomain].com",
+    "sender_name": "TO_CONFIRM",
+    "sender_title": "TO_CONFIRM",
+    "postal_address": "TO_CONFIRM (required in every email)",
+    "daily_cap_start": 10,
+    "daily_cap_max": 30,
+    "ramp_per_week": 5,
+    "recipient_office_hours": { "timezone_default": "America/New_York", "start": "08:30", "end": "16:30", "days": [1,2,3,4] },
+    "followup_days": [4, 10]
+  },
+
+  "intake": { "response_time_text": "within 2 working days", "max_files": 5, "max_file_mb": 25, "notify": ["TO_CONFIRM sales inbox"] },
+  "radar": { "enabled": false, "cpc_groups": ["A61B", "A61M", "A61F"], "adjacent_product_codes": [] },
+  "budget": { "monthly_ai_usd_cap": 50 },
+  "approver": { "name": "TO_CONFIRM", "email": "TO_CONFIRM" },
+  "sheet": { "spreadsheet_id": "TO_CONFIRM" }
+}

@@ -1,0 +1,54 @@
+import "server-only";
+import type postgres from "postgres";
+import { withinBudget } from "../ai";
+import { audit } from "../audit";
+import type { JobHandler } from "./handlers";
+import { complete, fail, type Job } from "./queue";
+
+export type RunOutcome = "done" | "retry" | "failed" | "cancelled" | "deferred";
+
+/**
+ * Run one claimed job: apply the kill switch and budget guard, then the handler,
+ * then record the result. Never throws.
+ */
+export async function runJob(
+  sql: postgres.Sql,
+  job: Job,
+  registry: Record<string, JobHandler>,
+  signal: AbortSignal,
+): Promise<RunOutcome> {
+  const handler = registry[job.type];
+  try {
+    if (!handler) {
+      await sql`update jobs set status = 'failed', last_error = ${`no handler for type ${job.type}`}, updated_at = now() where id = ${job.id}`;
+      return "failed";
+    }
+
+    if (handler.outreach && job.tenant_id) {
+      const [t] = await sql<{ outreach_paused: boolean }[]>`select outreach_paused from tenants where id = ${job.tenant_id}`;
+      if (t?.outreach_paused) {
+        await sql`update jobs set status = 'cancelled', last_error = 'outreach paused (kill switch)', updated_at = now() where id = ${job.id}`;
+        await audit(sql, { tenantId: job.tenant_id, action: "job.cancelled.kill_switch", entity: "jobs", entityId: String(job.id) });
+        return "cancelled";
+      }
+    }
+
+    if (handler.usesAi && !(await withinBudget(sql, job.tenant_id))) {
+      await sql`update jobs set status = 'queued', run_after = now() + interval '1 hour',
+                last_error = 'AI budget reached; deferred', updated_at = now() where id = ${job.id}`;
+      return "deferred";
+    }
+
+    await handler.run({ sql, job, signal });
+    await complete(sql, job.id);
+    return "done";
+  } catch (e) {
+    const msg = e instanceof Error ? e.message : String(e);
+    try {
+      const status = await fail(sql, job.id, msg);
+      return status === "failed" ? "failed" : "retry";
+    } catch {
+      return "failed"; // DB unreachable: stuck-job recovery will requeue it.
+    }
+  }
+}
