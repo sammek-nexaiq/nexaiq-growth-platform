@@ -4,11 +4,9 @@
  *
  *   OPERATOR_EMAIL=you@example.com pnpm db:seed [config/meditec.tenant.json]
  *
- * Needs DATABASE_URL; creating the operator user also needs
- * NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY.
+ * Needs DATABASE_URL (run db:migrate first).
  */
 import { readFileSync } from "node:fs";
-import { createClient } from "@supabase/supabase-js";
 import type postgres from "postgres";
 import { closeDb, sql } from "@/lib/db";
 import { realProductCodes, tenantConfigSchema } from "@/lib/tenant/config";
@@ -52,16 +50,10 @@ async function seedOperator(db: postgres.Sql) {
     console.log("OPERATOR_EMAIL not set: operator membership skipped");
     return;
   }
-  let [user] = await db<{ id: string }[]>`select id from auth.users where lower(email) = ${email}`;
-  if (!user) {
-    const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-    const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-    if (!url || !key) throw new Error("Creating the operator needs NEXT_PUBLIC_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY");
-    const admin = createClient(url, key, { auth: { persistSession: false } });
-    const { data, error } = await admin.auth.admin.createUser({ email, email_confirm: true });
-    if (error) throw error;
-    user = { id: data.user.id };
-  }
+  const [user] = await db<{ id: string }[]>`
+    insert into auth.users (email) values (${email})
+    on conflict (email) do update set email = excluded.email
+    returning id`;
   await db`insert into memberships (user_id, tenant_id, role) values (${user.id}, null, 'operator') on conflict do nothing`;
   console.log("operator membership ensured");
 }

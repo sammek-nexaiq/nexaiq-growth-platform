@@ -2,9 +2,10 @@
   "$schema": "https://railway.com/railway.schema.json",
   "build": {
     "buildCommand": "pnpm install --frozen-lockfile && pnpm worker:build",
-    "watchPatterns": ["worker/**", "lib/**", "supabase/**", "package.json", "pnpm-lock.yaml"]
+    "watchPatterns": ["worker/**", "lib/**", "db/**", "scripts/**", "package.json", "pnpm-lock.yaml"]
   },
   "deploy": {
+    "preDeployCommand": ["pnpm db:migrate"],
     "startCommand": "pnpm worker:start",
     "healthcheckPath": "/health",
     "healthcheckTimeout": 60,

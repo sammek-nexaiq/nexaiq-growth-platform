@@ -1,33 +1,28 @@
 "use server";
 
-import { headers } from "next/headers";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { z } from "zod";
-import { supabaseServer } from "@/app/_lib/supabase/server";
+import { SESSION_COOKIE, sessionId } from "@/app/_lib/session";
+import { requestLogin, revokeSession } from "@/lib/auth/magic-link";
+import { sendEmail } from "@/lib/connectors/email";
+import { sql } from "@/lib/db";
 
-async function origin(): Promise<string> {
-  if (process.env.NEXT_PUBLIC_APP_URL) return process.env.NEXT_PUBLIC_APP_URL.replace(/\/$/, "");
-  const h = await headers();
-  return `${h.get("x-forwarded-proto") ?? "https"}://${h.get("host")}`;
-}
-
-/** Sends a magic link. Only existing (invited) users can sign in. */
+/** Sends a magic link to an existing (invited) user. Same response for every outcome. */
 export async function sendMagicLink(formData: FormData): Promise<void> {
-  const email = z.string().trim().toLowerCase().email().safeParse(formData.get("email"));
+  const email = z.string().trim().toLowerCase().email().max(254).safeParse(formData.get("email"));
   if (!email.success) redirect("/login?error=invalid");
 
-  const supabase = await supabaseServer();
-  const { error } = await supabase.auth.signInWithOtp({
-    email: email.data,
-    options: { shouldCreateUser: false, emailRedirectTo: `${await origin()}/auth/confirm?next=/app` },
-  });
-  // Same message whether or not the address exists, so the form can't be used to probe accounts.
-  if (error && error.status !== 400 && error.status !== 422) redirect("/login?error=send");
+  const appUrl = process.env.NEXT_PUBLIC_APP_URL;
+  if (!appUrl) throw new Error("NEXT_PUBLIC_APP_URL is not set");
+
+  const outcome = await requestLogin(sql(), email.data, appUrl, sendEmail);
+  if (outcome === "send_failed") console.error("login email failed to send");
   redirect("/login?sent=1");
 }
 
 export async function signOut(): Promise<void> {
-  const supabase = await supabaseServer();
-  await supabase.auth.signOut();
+  await revokeSession(sql(), await sessionId());
+  (await cookies()).delete(SESSION_COOKIE);
   redirect("/login");
 }

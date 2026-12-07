@@ -47,3 +47,6 @@ supabase/.temp
 
 # worker bundle
 /dist
+
+# local fixture email outbox
+/.outbox

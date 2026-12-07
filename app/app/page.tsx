@@ -1,28 +1,30 @@
 import { requireUser } from "@/app/_lib/session";
-import { supabaseServer } from "@/app/_lib/supabase/server";
 import { isOperator } from "@/lib/auth/roles";
+import { sql, withUser } from "@/lib/db";
 import { isPlaceholder } from "@/lib/tenant/config";
 import { enqueueTestJob } from "./actions";
 import { AutoRefresh } from "./auto-refresh";
 
 type TenantRow = { id: string; slug: string; name: string; outreach_paused: boolean; config: Record<string, unknown> };
-type JobRow = { id: number; type: string; status: string; attempts: number; created_at: string; updated_at: string; last_error: string | null };
+type JobRow = { id: string; type: string; status: string; attempts: number; created_at: Date; updated_at: Date; last_error: string | null };
 
-const fmt = (iso: string) =>
-  new Date(iso).toLocaleString("en-GB", { timeZone: "Asia/Kolkata", dateStyle: "short", timeStyle: "medium" });
+const fmt = (d: Date) =>
+  new Date(d).toLocaleString("en-GB", { timeZone: "Asia/Kolkata", dateStyle: "short", timeStyle: "medium" });
 
 /** Phase 0 dashboard: seeded tenant (read under RLS) and the worker check. */
 export default async function Dashboard() {
   const user = await requireUser();
-  const supabase = await supabaseServer();
   const operator = isOperator(user.memberships);
 
-  const { data: tenants } = await supabase.from("tenants").select("id, slug, name, outreach_paused, config").order("slug");
-  const { data: weights } = await supabase.from("scoring_weights").select("tenant_id, version, weights");
-  const { data: codes } = await supabase.from("capability_codes").select("tenant_id, product_code");
-  const { data: jobs } = operator
-    ? await supabase.from("jobs").select("id, type, status, attempts, created_at, updated_at, last_error").order("id", { ascending: false }).limit(8)
-    : { data: [] as JobRow[] };
+  // Every read runs as app_user under RLS: the page shows only what this user may see.
+  const { tenants, weights, codes, jobs } = await withUser(sql(), user.id, async (tx) => ({
+    tenants: await tx<TenantRow[]>`select id, slug, name, outreach_paused, config from tenants order by slug`,
+    weights: await tx<{ tenant_id: string; version: number }[]>`select tenant_id, version from scoring_weights`,
+    codes: await tx<{ tenant_id: string }[]>`select tenant_id from capability_codes`,
+    jobs: operator
+      ? await tx<JobRow[]>`select id, type, status, attempts, created_at, updated_at, last_error from jobs order by id desc limit 8`
+      : [],
+  }));
 
   const pending = (jobs ?? []).some((j) => j.status === "queued" || j.status === "running");
 
@@ -35,7 +37,7 @@ export default async function Dashboard() {
         {(tenants ?? []).length === 0 ? (
           <p className="mt-2 text-sm text-zinc-600">No tenant visible to this account. Ask the operator for access.</p>
         ) : (
-          (tenants as TenantRow[]).map((t) => {
+          tenants.map((t) => {
             const cfg = t.config;
             const claims = (cfg.approved_claims as { id: string; status: string }[] | undefined) ?? [];
             const processes = ((cfg.capabilities as { processes?: { label: string }[] })?.processes ?? []).map((p) => p.label);
@@ -85,7 +87,7 @@ export default async function Dashboard() {
               <tr><th className="px-3 py-2">#</th><th className="px-3 py-2">Type</th><th className="px-3 py-2">Status</th><th className="px-3 py-2">Attempts</th><th className="px-3 py-2">Created (IST)</th><th className="px-3 py-2">Updated (IST)</th></tr>
             </thead>
             <tbody>
-              {(jobs as JobRow[]).map((j) => (
+              {jobs.map((j) => (
                 <tr key={j.id} className="border-t border-zinc-100">
                   <td className="px-3 py-2">{j.id}</td>
                   <td className="px-3 py-2">{j.type}</td>

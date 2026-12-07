@@ -25,6 +25,6 @@ describe("crypto (AES-256-GCM)", () => {
 
   it("requires a 32-byte key", () => {
     expect(() => loadKey(Buffer.alloc(16).toString("base64"))).toThrow(/32 bytes/);
-    expect(() => loadKey(undefined)).toThrow(/not set/);
+    expect(() => loadKey("")).toThrow(/not set/);
   });
 });

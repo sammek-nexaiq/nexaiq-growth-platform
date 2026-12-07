@@ -1,6 +1,6 @@
 # CLAUDE.md: rules for this repo
 
-You are building the NexaIQ Growth Platform. Read `docs/BUILD_PACK.md` before writing code. Build one phase at a time (section 9) and stop after each phase to show what was done and how its "done when" check passed.
+You are building the NexaIQ Growth Platform. Read `docs/BUILD_PACK.md` before writing code, then `docs/DEVIATIONS.md` (where this repo differs from the build pack). Build one phase at a time (section 9) and stop after each phase to show what was done and how its "done when" check passed.
 
 ## Non-negotiable rules
 
@@ -17,12 +17,12 @@ You are building the NexaIQ Growth Platform. Read `docs/BUILD_PACK.md` before wr
 
 ## Stack
 
-Next.js (App Router, TypeScript, strict) on Vercel for the web app · Node worker on Railway for every agent, schedule and long job · Supabase Postgres (+ Storage, Auth) · Anthropic API via `@anthropic-ai/sdk` · zod · Tailwind + shadcn/ui · Vitest + Playwright · Resend for transactional email only (never for cold outreach).
+Next.js (App Router, TypeScript, strict) on Vercel for the web app · Node worker on Railway for every agent, schedule and long job · Railway Postgres (own magic-link auth in `lib/auth`, `auth` schema shim, RLS via `withUser` as `app_user`; file storage decided in phase 5) · Anthropic API via `@anthropic-ai/sdk` · zod · Tailwind + shadcn/ui · Vitest + Playwright · Resend for transactional email only (never for cold outreach).
 
 ## Style
 
 - Small files, one responsibility. Server-only code under `lib/` imports `server-only`.
-- SQL lives in migrations. Views for staging/marts. No ORM magic; use `postgres` (porsager) or Supabase client with typed queries.
+- SQL lives in migrations (`db/migrations`, applied by `pnpm db:migrate`). Views for staging/marts. No ORM magic; use `postgres` (porsager) with typed queries. Reads for a signed-in user go through `withUser()` so RLS applies.
 - Prompts live in `lib/ai/prompts/<agent>.ts`, versioned (`version: 'outreach-writer@1'`). Copy text from `prompts/*.md`.
 - Before marking a phase done, run `pnpm typecheck && pnpm lint && pnpm test`.
 - Ask before adding a new paid service or a new dependency over 1 MB.

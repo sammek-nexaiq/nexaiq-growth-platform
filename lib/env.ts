@@ -7,9 +7,10 @@ import { z } from "zod";
  */
 const schema = z.object({
   DATABASE_URL: z.string().min(1),
-  NEXT_PUBLIC_SUPABASE_URL: z.string().url().optional(),
-  NEXT_PUBLIC_SUPABASE_ANON_KEY: z.string().optional(),
-  SUPABASE_SERVICE_ROLE_KEY: z.string().optional(),
+  DB_POOL_MAX: z.coerce.number().int().min(1).max(20).default(5),
+  NEXT_PUBLIC_APP_URL: z.string().url().optional(),
+  RESEND_API_KEY: z.string().optional(),
+  RESEND_FROM: z.string().optional(),
   ENCRYPTION_KEY: z.string().optional(),
   ANTHROPIC_API_KEY: z.string().optional(),
   MODEL_FAST: z.string().default("claude-haiku-5-5"),
