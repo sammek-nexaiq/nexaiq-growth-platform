@@ -13,7 +13,8 @@ describe("tenant config", () => {
 
   it("drops placeholder product codes", () => {
     const cfg = tenantConfigSchema.parse(raw);
-    expect(realProductCodes(cfg)).toEqual([]);
+    expect(realProductCodes(cfg)).toHaveLength(18); // MediTEC's FDA-listed codes
+    expect(realProductCodes(cfg).every((c) => /^[A-Z]{3}$/.test(c.product_code))).toBe(true);
     const withCodes = tenantConfigSchema.parse({
       ...raw,
       capabilities: { ...raw.capabilities, product_codes: [{ product_code: "FMF", strength: 1 }, { product_code: "TO_FILL", strength: 1 }] },

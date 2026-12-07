@@ -6,6 +6,7 @@ import { handlers } from "@/lib/jobs/handlers";
 import { claim, enqueue, recoverStuck, requeue, type Job } from "@/lib/jobs/queue";
 import { runJob } from "@/lib/jobs/runner";
 import { SCHEDULES, TIMEZONE, idempotencyKey, type Schedule } from "@/lib/jobs/schedule";
+import { automationEnabled } from "@/lib/tenant/automation";
 
 /**
  * Railway worker: health endpoint, scheduler (enqueue only) and job loop.
@@ -61,9 +62,10 @@ function start(job: Job): void {
 async function fire(s: Schedule, at: Date): Promise<void> {
   try {
     const tenants = s.perTenant
-      ? await db<{ id: string; slug: string }[]>`select id, slug from tenants order by slug`
-      : [{ id: null, slug: null }];
+      ? await db<{ id: string; slug: string; config: unknown }[]>`select id, slug, config from tenants order by slug`
+      : [{ id: null, slug: null, config: null }];
     for (const t of tenants) {
+      if (s.perTenant && !automationEnabled(t.config, s.type)) continue; // off until switched on in config
       const key = idempotencyKey(s, t.slug, at);
       const id = await enqueue(db, { type: s.type, tenantId: t.id, idempotencyKey: key });
       log(id ? "scheduled" : "schedule dedup", { type: s.type, key });

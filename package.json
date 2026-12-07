@@ -15,7 +15,8 @@
     "worker:start": "node dist/worker/index.js",
     "db:seed": "tsx --conditions=react-server scripts/seed.ts",
     "ci": "pnpm typecheck && pnpm lint && pnpm test",
-    "db:migrate": "node scripts/migrate.mjs"
+    "db:migrate": "node scripts/migrate.mjs",
+    "job": "tsx --conditions=react-server scripts/run-job.ts"
   },
   "packageManager": "pnpm@9.15.9",
   "engines": {

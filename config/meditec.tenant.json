@@ -16,8 +16,26 @@
     ],
     "materials": ["TO_CONFIRM"],
     "sterilisation": ["TO_CONFIRM e.g. EtO via partner"],
+    "product_codes_source": "MediTEC FDA listing (owner/operator 9096299, FEI 3006389770), openFDA 2026-12-07. Strengths default to 1.0: TO_CONFIRM per code in discovery.",
     "product_codes": [
-      { "product_code": "TO_FILL_FROM_FDA_LISTINGS", "label": "", "strength": 1.0 }
+      { "product_code": "BSR", "label": "Stylet, Tracheal Tube", "strength": 1.0 },
+      { "product_code": "BTQ", "label": "Airway, Nasopharyngeal", "strength": 1.0 },
+      { "product_code": "CCW", "label": "Laryngoscope, Rigid", "strength": 1.0 },
+      { "product_code": "EME", "label": "Punch, Biopsy, Surgical", "strength": 1.0 },
+      { "product_code": "FCZ", "label": "Tube, Smoke Removal, Endoscopic", "strength": 1.0 },
+      { "product_code": "FGY", "label": "Cannula, Injection", "strength": 1.0 },
+      { "product_code": "FTN", "label": "Plastic Surgery And Accessories Kit", "strength": 1.0 },
+      { "product_code": "GBI", "label": "Material, External Aesthetic Restoration, Used With Adhesive", "strength": 1.0 },
+      { "product_code": "GDF", "label": "Guide, Needle, Surgical", "strength": 1.0 },
+      { "product_code": "GES", "label": "Blade, Scalpel", "strength": 1.0 },
+      { "product_code": "HCY", "label": "Curette, Uterine", "strength": 1.0 },
+      { "product_code": "HDQ", "label": "Dilator, Cervical, Fixed Size", "strength": 1.0 },
+      { "product_code": "HFB", "label": "Forceps, Biopsy, Gynecological", "strength": 1.0 },
+      { "product_code": "HHF", "label": "Remover, Intrauterine Device, Contraceptive, Hook-Type", "strength": 1.0 },
+      { "product_code": "HHM", "label": "Sound, Uterine", "strength": 1.0 },
+      { "product_code": "KDQ", "label": "Bottle, Collection, Vacuum", "strength": 1.0 },
+      { "product_code": "LDE", "label": "Stethoscope, Manual", "strength": 1.0 },
+      { "product_code": "LNW", "label": "Paper, Obstetric Ph", "strength": 1.0 }
     ],
     "moq": { "default_units": "TO_CONFIRM" },
     "capacity_notes": "TO_CONFIRM: lines with spare capacity",
@@ -69,6 +87,8 @@
   "intake": { "response_time_text": "within 2 working days", "max_files": 5, "max_file_mb": 25, "notify": ["TO_CONFIRM sales inbox"] },
   "radar": { "enabled": false, "cpc_groups": ["A61B", "A61M", "A61F"], "adjacent_product_codes": [] },
   "budget": { "monthly_ai_usd_cap": 50 },
+  "self": { "owner_operator_number": "9096299", "fei": "3006389770" },
+  "automation": { "_note": "Scheduled jobs run only when true here. Turn on one at a time once its inputs are ready.", "discovery": false, "gmail-poll": false, "followups": false, "sheet-mirror": false, "digest": false, "lessons": false, "radar": false },
   "approver": { "name": "TO_CONFIRM", "email": "TO_CONFIRM" },
   "sheet": { "spreadsheet_id": "TO_CONFIRM" }
 }

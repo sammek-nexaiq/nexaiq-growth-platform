@@ -1,6 +1,7 @@
 import "server-only";
 import type postgres from "postgres";
 import { audit } from "../audit";
+import { discoveryHandlers } from "../discovery/jobs";
 import type { Job } from "./queue";
 
 export type JobContext = { sql: postgres.Sql; job: Job; signal: AbortSignal };
@@ -37,4 +38,5 @@ export const handlers: Record<string, JobHandler> = {
       // Nothing to do; reaching `done` is the signal.
     },
   },
+  ...discoveryHandlers,
 };
